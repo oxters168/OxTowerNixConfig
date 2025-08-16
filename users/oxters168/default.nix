@@ -53,6 +53,9 @@
 				syncthing
 				obsidian
 				signal-desktop
+				mailspring
+				typst
+				steam
 				# virtualbox
 			];
 		};
