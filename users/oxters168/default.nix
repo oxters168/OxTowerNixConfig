@@ -19,6 +19,7 @@
 		};
 
 		home-manager.users.oxters168 = ./home.nix;
+		home-manager.backupFileExtension = "backup";
 		users.extraGroups.docker.members = [ "oxters168" ];
 		users.users.oxters168 = {
 			isNormalUser = true;
@@ -56,6 +57,8 @@
 				mailspring
 				typst
 				steam
+				unityhub
+				vlc
 				# virtualbox
 			];
 		};
