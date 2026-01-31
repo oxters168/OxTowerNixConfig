@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, ... }:
 
 {
     config = {
@@ -6,8 +6,8 @@
         services.xserver.enable = true;
 
         # Enable the GNOME Desktop Environment.
-        services.xserver.displayManager.gdm.enable = true;
-        services.xserver.desktopManager.gnome.enable = true;
+        services.displayManager.gdm.enable = true;
+        services.desktopManager.gnome.enable = true;
 
         # Enable auto login
         services.displayManager.autoLogin.enable = true;
@@ -17,6 +17,7 @@
         systemd.services."autovt@tty1".enable = false;
         # Enable gnome keyring
         security.pam.services.gdm.enableGnomeKeyring = true;
+        security.pam.services.gdm-password.enableGnomeKeyring = true;
         services.gnome.gnome-keyring.enable = true;
 
         # Remove XTerm
@@ -42,6 +43,15 @@
 
         environment.systemPackages = with pkgs; [
             gnome-tweaks
+        ];
+
+        # https://github.com/NixOS/nixpkgs/issues/195936#issuecomment-1278954466
+        # fix issue with audio/video properties not working
+        environment.sessionVariables.GST_PLUGIN_SYSTEM_PATH_1_0 = lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" [
+            pkgs.gst_all_1.gst-plugins-good
+            pkgs.gst_all_1.gst-plugins-bad
+            pkgs.gst_all_1.gst-plugins-ugly
+            pkgs.gst_all_1.gst-plugins-base
         ];
 
         programs.gnupg = {

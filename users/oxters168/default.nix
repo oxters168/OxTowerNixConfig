@@ -32,7 +32,7 @@
 				keepassxc
 				firefox
 				telegram-desktop
-				godot_4
+				godot_4_6
 				inkscape-with-extensions
 				onedrive
 				android-tools
@@ -42,7 +42,7 @@
 				ungoogled-chromium
 				insomnia
 				sayonara
-				gimp
+				gimp3
 				thunderbird
 				nicotine-plus
 				blender
@@ -59,16 +59,20 @@
 				steam
 				unityhub
 				vlc
+				jetbrains.idea
+				vdhcoapp
+				scrcpy
+				lame
+				lazygit
 				# virtualbox
 			];
 		};
 		environment.sessionVariables = {
 			ANDROID_HOME = "$HOME/Android/Sdk";
+			JAVA_HOME = pkgs.jdk11.home;
 		};
 
-		# does not seem to play well with the gnome extension
 		# services.onedrive.enable = true;
-		# systemd.user.services.onedrive.enable = true;
 
 		# mounts a FUSE filesystem on /bin that makes things available in $PATH
 		# https://github.com/mic92/envfs

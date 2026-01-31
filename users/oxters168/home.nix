@@ -51,6 +51,7 @@
             favorite-apps = [
                 "firefox.desktop"
                 "org.gnome.Console.desktop"
+                "org.godotengine.Godot4.6.desktop"
                 "code.desktop"
                 "org.godotengine.Godot4.desktop"
                 "blender.desktop"
