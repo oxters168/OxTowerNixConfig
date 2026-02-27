@@ -20,6 +20,14 @@
   boot.initrd.kernelModules = [ ];
   boot.kernelModules = [ "kvm-intel" "i2c-dev" ];
   boot.extraModulePackages = [ config.boot.kernelPackages.rtl88x2bu ];
+  boot.extraModprobeConfig = ''
+    # exclusive_caps: Skype, Zoom, Teams etc. will only show device when actually streaming
+    # card_label: Name of virtual camera, how it'll show up in Skype, Zoom, Teams
+    # https://github.com/umlaeute/v4l2loopback
+    options v4l2loopback exclusive_caps=1 card_label="Virtual Camera"
+    # card_label does not seem to work for snd-aloop
+    options snd-aloop exclusive_caps=1 card_label="Virtual Microphone"
+  '';
   services.xserver.videoDrivers = [ "nvidia" ];
 
   fileSystems."/" =

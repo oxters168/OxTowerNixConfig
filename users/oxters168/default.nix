@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ pkgs, lib, config, ... }:
 
 {
 	config = {
@@ -64,6 +64,7 @@
 				scrcpy
 				lame
 				lazygit
+        nextcloud-client
 				# virtualbox
 			];
 		};
@@ -78,7 +79,130 @@
 		# https://github.com/mic92/envfs
 		services.envfs.enable = true;
 
+    programs.droidcam.enable = true;
+
 		services.tailscale.enable = true;
+
+    # services.caddy = {
+    #   enable = true;
+    #   virtualHosts."oxtower.hartley-komodo.ts.net".extraConfig = ''
+    #     reverse_proxy 127.0.0.1:8443
+    #   '';
+    # };
+    # Allow the Caddy user(and service) to edit certs
+    # services.tailscale.permitCertUid = "caddy";
+
+    # users.users.nextcloud.extraGroups = ["users"];
+    environment.etc."nextcloud-admin-pass".text = "toor";
+    services.nextcloud = {
+      enable = true;
+      package = pkgs.nextcloud32;
+      hostName = "oxtower.hartley-komodo.ts.net";
+      https = true;
+      # database.createLocally = true;
+      configureRedis = true;
+      autoUpdateApps.enable = true;
+      enableImagemagick = true;
+      config = {
+        adminuser = "oxters168";
+        adminpassFile = "/etc/nextcloud-admin-pass"; # TODO: change to SOP or something similar
+        # dbtype = "pgsql"; # tried a lot to get this to work but failed
+        dbtype = "sqlite";
+      };
+      extraAppsEnable = true;
+      extraApps = with config.services.nextcloud.package.packages.apps; {
+        inherit previewgenerator news contacts calendar tasks onlyoffice notes deck;
+      };
+      settings = {
+        defaultPhoneRegion = "US";
+        overwriteprotocol = "https";
+        trusted_domains = [ "localhost" "127.0.0.1" "oxtower" "oxtower.hartley-komodo.ts.net"];
+        enabledPreviewProviders = [
+          "OC\\Preview\\BMP"
+          "OC\\Preview\\GIF"
+          "OC\\Preview\\JPEG"
+          "OC\\Preview\\Krita"
+          "OC\\Preview\\MarkDown"
+          "OC\\Preview\\MP3"
+          "OC\\Preview\\OpenDocument"
+          "OC\\Preview\\PNG"
+          "OC\\Preview\\TXT"
+          "OC\\Preview\\XBitmap"
+          # Not included by default
+          "OC\\Preview\\HEIC"
+          "OC\\Preview\\Movie"
+          "OC\\Preview\\MP4"
+        ];
+      };
+    };
+    services.nginx.virtualHosts.${config.services.nextcloud.hostName} = {
+      forceSSL = true;
+      # enableACME = true;
+      sslCertificate = "/var/lib/tailscale/certs/oxtower.hartley-komodo.ts.net.crt";
+      sslCertificateKey = "/var/lib/tailscale/certs/oxtower.hartley-komodo.ts.net.key";
+    };
+    # services.nginx.virtualHosts = lib.map (domain: {
+    #   ${domain} = {
+    #     forceSSL = true;
+    #     # enableACME = true;
+    #     sslCertificate = "/var/lib/tailscale/certs/${config.services.nextcloud.hostName}.crt";
+    #     sslCertificateKey = "/var/lib/tailscale/certs/${config.services.nextcloud.hostName}.key";
+    #   };
+    # }) config.services.nextcloud.settings.trusted_domains;
+    systemd.services.nginx-own-tailscale-certs = {
+      # enable = true;
+      script = ''
+        chown nginx:nginx /var/lib/tailscale/
+        chown nginx:nginx /var/lib/tailscale/certs/
+        chown nginx:nginx /var/lib/tailscale/certs/${config.services.nextcloud.hostName}.{key,crt}
+      '';
+
+      # after = [ "tailscaled.service" ];
+      before = [ "nginx.service" ];
+      # This service runs once and finishes,
+      # instead of the default long-live services
+      # type = "oneshot";
+
+      # "Enable" the service
+      # wantedBy = [ "multi-user.target" ];
+      wantedBy = [ "nginx.service" ];
+    };
+    # users.users.nginx.extraGroups = [ "wheel" ];
+    # systemd.services.nginx = {
+    #   requires = [ "var-lib-tailscale-certs.mount" ];
+    # };
+    # security.acme = {
+    #   acceptTerms = true;
+    #   certs = {
+    #     ${config.services.nextcloud.hostName}.email = "contact@oxgames.co";
+    #   };
+    # };
+    # services.postgresql = {
+    #   enable = true;
+    #   ensureDatabases = [ "nextcloud" ];
+    #   ensureUsers = [
+    #     {
+    #       name = "nextcloud";
+    #       ensureDBOwnership = true;
+    #       # ensurePermissions."DATABASE nextcloud" = "ALL PRIVILEGES";
+    #     }
+    #   ];
+    # };
+    # # ensure that postgres is running *before* running the setup
+    # systemd.services."nextcloud-setup" = {
+    #   requires = ["postgresql.service" "var-lib-nextcloud.mount" ];
+    #   after = ["postgresql.service"];
+    #   # serviceConfig.RequiresMountsFor = [ "/var/lib/nextcloud" ];
+    # };
+    # systemd.services."nextcloud-update-db" = {
+    #   # requires = ["nextcloud-setup"];
+    #   after = ["nextcloud-setup.service"];
+    # };
+    # systemd.services."nextcloud-cron" = {
+    #   # requires = ["nextcloud-setup" "nextcloud-update-db"];
+    #   requires = [ "var-lib-nextcloud.mount" ];
+    #   after = ["nextcloud-setup.service" "nextcloud-update-db.service"];
+    # };
 
 		services.sunshine = {
 			enable = true;

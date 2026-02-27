@@ -60,6 +60,8 @@
 
   # Enable sound.
   # hardware.pulseaudio.enable = true;
+  # hardware.pulseaudio.package = pkgs.pulseaudioFull;
+  # services.pipewire.enable = lib.mkForce false;
   # OR
   services.pipewire = {
     enable = true;
