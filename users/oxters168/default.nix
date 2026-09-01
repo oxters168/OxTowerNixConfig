@@ -7,15 +7,16 @@
 			emulatedSystems = [ "aarch64-linux" ];
 			preferStaticEmulators = true; # required to work with podman
 		};
-		virtualisation.containers.enable = true;
 		virtualisation = {
-			podman = {
-				enable = true;
-				# Create a `docker` alias for podman, to use it as a drop-in replacement
-				dockerCompat = true;
-				# Required for containers under podman-compose to be able to talk to each other.
-				defaultNetwork.settings.dns_enabled = true;
-			};
+      containers.enable = true;
+      docker.enable = true;
+			# podman = {
+			# 	enable = true;
+			# 	# Create a `docker` alias for podman, to use it as a drop-in replacement
+			# 	dockerCompat = true;
+			# 	# Required for containers under podman-compose to be able to talk to each other.
+			# 	defaultNetwork.settings.dns_enabled = true;
+			# };
 		};
 
 		home-manager.users.oxters168 = ./home.nix;
@@ -25,7 +26,7 @@
 			isNormalUser = true;
 			description = "Oxters";
 			hashedPassword = "$6$0bdc5bFsjzAQc1oP$KpVQeyda.tLkT3Cfxr0AByXxEcIrzlJfpfDM4qtKpP9xx2x2OwyCAmrmO/lgws/yDNecOms03ImtJ7AUpcJHb.";
-			extraGroups = [ "networkmanager" "wheel" "docker" "podman" ];
+			extraGroups = [ "networkmanager" "wheel" "docker" ];#"podman" ];
 			packages = with pkgs; [
 				qemu
 				virtiofsd
@@ -65,6 +66,9 @@
 				lame
 				lazygit
         nextcloud-client
+        localsend
+        calibre
+        koodo-reader
 				# virtualbox
 			];
 		};
@@ -82,6 +86,21 @@
     programs.droidcam.enable = true;
 
 		services.tailscale.enable = true;
+
+    # Francesco's ZeroTier
+    # services.zerotierone = {
+    #   enable = true;
+    #   joinNetworks = [
+    #     "2873fd00f23a15f4"
+    #   ];
+    # };
+    # Mattia's ZeroTier
+    services.zerotierone = {
+      enable = true;
+      joinNetworks = [
+        "ebe7fbd445e410de"
+      ];
+    };
 
     # services.caddy = {
     #   enable = true;
@@ -149,23 +168,26 @@
     #     sslCertificateKey = "/var/lib/tailscale/certs/${config.services.nextcloud.hostName}.key";
     #   };
     # }) config.services.nextcloud.settings.trusted_domains;
-    systemd.services.nginx-own-tailscale-certs = {
-      # enable = true;
+    systemd.services.get-tailscale-certs = {
+      description = "Automatic certificate renewal with Tailscale";
+
       script = ''
+        ${pkgs.tailscale}/bin/tailscale cert ${config.services.nextcloud.hostName}
         chown nginx:nginx /var/lib/tailscale/
         chown nginx:nginx /var/lib/tailscale/certs/
         chown nginx:nginx /var/lib/tailscale/certs/${config.services.nextcloud.hostName}.{key,crt}
+        systemctl --no-block try-reload-or-restart nginx.service
       '';
 
-      # after = [ "tailscaled.service" ];
-      before = [ "nginx.service" ];
-      # This service runs once and finishes,
-      # instead of the default long-live services
-      # type = "oneshot";
+      after = [ "network-online.target" "tailscaled.service" "nginx.service" ];
+      wants = [ "network-online.target" "tailscaled.service" "nginx.service" ];
 
-      # "Enable" the service
-      # wantedBy = [ "multi-user.target" ];
-      wantedBy = [ "nginx.service" ];
+      # Runs once a month
+      startAt = [ "*-*-01" ];
+
+      serviceConfig = {
+        WorkingDirectory = "/var/lib/tailscale/certs";
+      };
     };
     # users.users.nginx.extraGroups = [ "wheel" ];
     # systemd.services.nginx = {

@@ -3,10 +3,11 @@
 {
   config = {
     # Enable the X11 windowing system.
-    services.xserver.enable = true;
+    # services.xserver.enable = true;
 
     # Enable the GNOME Desktop Environment.
     services.displayManager.gdm.enable = true;
+    services.displayManager.gdm.wayland = true;
     services.desktopManager.gnome.enable = true;
 
     # Enable auto login
@@ -19,6 +20,13 @@
     security.pam.services.gdm.enableGnomeKeyring = true;
     security.pam.services.gdm-password.enableGnomeKeyring = true;
     services.gnome.gnome-keyring.enable = true;
+
+    # https://github.com/NixOS/nixpkgs/issues/149812
+    # https://github.com/NixOS/nixpkgs/issues/149812#issuecomment-3647060694
+    # To fix this error: Settings schema 'org.gtk.Settings.FileChooser' is not installed
+    environment.extraInit = ''
+      export XDG_DATA_DIRS="$XDG_DATA_DIRS:${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}"
+    '';
 
     # Remove XTerm
     services.xserver.excludePackages = [ pkgs.xterm ];
