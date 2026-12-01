@@ -87,6 +87,36 @@
 
 		services.tailscale.enable = true;
 
+    # add CUPS Linux drivers for Canon printers
+    # services.printing.enable = true;
+    # services.printing.drivers = [ pkgs.cnijfilter2 ];
+    services.printing = {
+      enable = true;
+      drivers = [
+        (pkgs.cnijfilter2.overrideAttrs (old: {
+          version = "6.90";
+          src = pkgs.fetchzip {
+            # direct link from Canon's download button, or a copy you host yourself
+            url = "https://gdlp01.c-wss.com/gds/9/0100012819/01/cnijfilter2-source-6.90-1.tar.gz";
+            hash = "sha256-kvMEC2IR448JAM8unoLzF01GDlWhTSk/gi6giHI0u0E=";
+          };
+        }))
+      ];
+    };
+    hardware.printers = {
+      ensurePrinters = [
+        {
+          name = "Canon-TS4320";
+          location = "Home";
+          deviceUri = "usb://Canon/TS4300%20series?serial=603011&interface=1";
+          model = "canonts4300.ppd";
+          ppdOptions = {
+            PageSize = "A4";
+          };
+        }
+      ];
+    };
+
     # Francesco's ZeroTier
     # services.zerotierone = {
     #   enable = true;
